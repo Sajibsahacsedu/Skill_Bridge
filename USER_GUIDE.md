@@ -20,7 +20,31 @@ cd ~/Documents/skill/Skill_Bridge
 ```
 
 Open **http://localhost:5173** in Chrome. Press **Ctrl+C** in the terminal to stop.
-Logins and settings are in [SETUP.md](SETUP.md).
+First-time setup is in [SETUP.md](SETUP.md).
+
+## Logins
+
+| Role | Email | Password | What it is for |
+|---|---|---|---|
+| Admin | `dibbyoroy7@gmail.com` | `1234` | Posting jobs, managing roles and permissions |
+| Job seeker | `playwright.test@example.com` | `PwTest-local-1` | Trying every job seeker page. It already has a CV. |
+| Your own job seeker | Register at `/register` | You choose it | Showing the full flow from the start |
+
+These logins are in the Supabase database. If the app starts with "USING A LOCAL DATABASE FILE", only the admin
+login is sure to work there, so register a new job seeker.
+
+> **Before putting the site online:** change the admin password and remove the test account. These passwords are
+> for local use and demos only.
+
+The screenshots use an example person, Nadia Rahman. That account isn't in your database. AI results
+will differ from the pictures each time.
+
+## The home page
+
+The menu is on the left and **Login** is at the top right. You can see the home page without logging in, but
+every other page asks you to log in first.
+
+![Home page before login](assets/guide/01-home.png)
 
 ---
 
@@ -32,12 +56,23 @@ Logins and settings are in [SETUP.md](SETUP.md).
 3. Under **Upload CV**, choose your CV as a **PDF**.
 4. Click **Create account**, then log in.
 
+![Register page with the form filled in](assets/guide/02-register.png)
+
+![Login page](assets/guide/03-login.png)
+
 > Upload your CV now. The website has no page for adding or changing it later, and Match Job needs it.
 > Use a PDF with real text, not a photo or scan.
 
 ### 2. Check your profile
 Click your name at the top right → **Profile**. You see your details and the skills, experience and education
 read from your CV. This page is view-only.
+
+![User menu with Profile and Logout](assets/guide/04-user-menu.png)
+
+Some CV layouts are not read fully, so sections such as Experience can say that nothing was found. Match Job still
+works as long as your skills were found.
+
+![Profile page](assets/guide/05-profile.png)
 
 ### 3. Match Job
 Open **Match Job** and wait a few seconds. You see:
@@ -46,6 +81,12 @@ Open **Match Job** and wait a few seconds. You see:
 - links for learning the missing skills
 - every posted job, with matched skills in green and missing skills in red
 - job ideas suggested by the AI
+
+![Match Job: totals, strongest skills and skills to develop](assets/guide/06a-match-summary.png)
+
+![Match Job: posted jobs with match percentages](assets/guide/06b-match-jobs.png)
+
+![Match Job: AI job recommendations](assets/guide/06c-match-ai.png)
 
 **Apply Now** opens a skill test for that job. It does **not** send an application to the company.
 The AI job ideas may not be real openings, so check them on the job site.
@@ -57,12 +98,27 @@ The AI job ideas may not be real openings, so check them on the job site.
 4. Answer every question and click **Submit Exam**. The button works only when all are answered.
 5. Read your score, the correct answers and the explanations.
 
+![Choosing skills, question count and style](assets/guide/07-quiz-setup.png)
+
+> The correct answers are shown under the generated questions. For a real test, click **Take this assessment**
+> without scrolling down.
+
+![Generated questions](assets/guide/08-quiz-generated.png)
+
+![Answering a question](assets/guide/09-quiz-question.png)
+
+![Quiz results](assets/guide/10-quiz-result.png)
+
 ### 5. Second Exam (coding)
 1. On the quiz results page, click **Second Exam**.
 2. Write a React component in the editor. The preview updates by itself, or click **Run**.
 3. Click **Submit** to see a score, a grade and suggestions.
 
-You have 60 minutes on the timer. The score comes from automatic checks of your code, not from the AI.
+You have 60 minutes on the timer, but nothing is submitted by itself when it ends. The score comes from automatic checks of your code, not from the AI.
+
+![Coding exam: editor and live preview](assets/guide/11-coding-exam.png)
+
+![Coding exam: score and suggestions](assets/guide/12-coding-review.png)
 
 ### 6. Career Roadmap
 1. Type a **target role**, such as "Backend Developer".
@@ -70,7 +126,11 @@ You have 60 minutes on the timer. The score comes from automatic checks of your 
 3. Select the skills to focus on, or add your own.
 4. Click **Generate Roadmap**.
 
+![Career Roadmap form](assets/guide/13-roadmap-form.png)
+
 Plans are saved under **Saved Career Plans**, where you can **Copy** or **Download** them as a text file.
+
+![A finished career plan](assets/guide/14-roadmap-result.png)
 
 ### 7. Mentor Assistant
 1. Choose an interview type: General, Technical, Behavioral or Leadership.
@@ -80,6 +140,8 @@ Plans are saved under **Saved Career Plans**, where you can **Copy** or **Downlo
 Try: "What is SQL?", "What should I learn next?", "How do I answer 'Tell me about yourself'?"
 Chats are saved under **Saved Sessions**. Click **New chat** to start again.
 
+![Mentor Assistant chat](assets/guide/15-mentor.png)
+
 ### 8. CV Generate
 - **Auto CV:** made from your uploaded CV when the page opens. **Refresh Content** writes a new version.
 - **Custom CV:** fill in the form and click **Generate custom CV**. The AI corrects grammar in the main fields
@@ -88,16 +150,27 @@ Chats are saved under **Saved Sessions**. Click **New chat** to start again.
 To save it, click **Download PDF** and choose **Save as PDF** in Chrome's print window.
 Auto CVs are kept under **Saved CVs**. Custom CVs are not, so download them.
 
+![Auto CV](assets/guide/16-auto-cv.png)
+
+![Custom CV form](assets/guide/17-custom-cv.png)
+
 ### 9. Log out
 Click your name at the top right → **Logout**.
+
+### On a phone
+Tap the menu button at the top left to open the menu. The pages are the same.
+
+![Menu on a phone](assets/guide/22-mobile-menu.png)
 
 ---
 
 ## Part 2: Admin
 
 ### 1. Log in
-Log in with the admin account from [SETUP.md](SETUP.md). The menu changes to **Dashboard**, **Post Job** and
-**Admin Dashboard**. Nobody can register as an admin.
+Log in with the admin account from [Logins](#logins). The menu changes to **Dashboard**, **Post Job** and
+**Admin Dashboard**. Everyone who registers becomes a job seeker, so nobody can register as an admin or interviewer.
+
+![Home page as admin](assets/guide/18-admin-home.png)
 
 ### 2. Post a job
 1. Open **Post Job**.
@@ -107,6 +180,8 @@ Log in with the admin account from [SETUP.md](SETUP.md). The menu changes to **D
 
 Job seekers see it the next time they open **Match Job**. The **Job Publishing** form on the Admin Dashboard does
 the same thing, but there you type the skills separated by commas.
+
+![Post Job form](assets/guide/19-post-job.png)
 
 ### 3. Manage roles
 Open **Admin Dashboard** → **Roles & Creation**.
@@ -119,12 +194,16 @@ Open **Admin Dashboard** → **Roles & Creation**.
 
 ADMIN, INTERVIEWER and JOB_SEEKER are built in and can't be renamed or deleted.
 
+![Admin Dashboard: job publishing and roles](assets/guide/20-admin-dashboard.png)
+
 ### 4. Manage permissions
 1. In **Permission Matrix**, click a role.
 2. Click permissions to turn them on (green) or off.
 3. Click **Save Changes**.
 
 ADMIN's permissions can't be removed.
+
+![Permission Matrix](assets/guide/21-permissions.png)
 
 ---
 
