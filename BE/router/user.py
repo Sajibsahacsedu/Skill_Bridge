@@ -122,7 +122,6 @@ async def signup(
     company_name: str = Form(None),
     job_title: str = Form(None),
     message: str = Form(None),
-    role_id: int = Form(None),  # Added role_id parameter
     cv: UploadFile = File(None),
     db: Session = Depends(get_db),
 ):
@@ -140,28 +139,12 @@ async def signup(
         else db.query(User).order_by(User.id.desc()).first().id
     )
     
-    # Determine role_id to use
-    user_role_id = None
-    if role_id is not None:
-        # Use provided role_id if it exists
-        role = db.query(Role).filter(Role.id == role_id).first()
-        if not role:
-            return JSONResponse(
-                status_code=400, content={"message": "Invalid role ID"}
-            )
-        if role.name == "ADMIN":
-            return JSONResponse(
-                status_code=403, content={"message": "Admin accounts cannot be self-registered"}
-            )
-        user_role_id = role.id
-    else:
-        # Default to JOB_SEEKER role if no role_id provided
-        job_seeker_role = db.query(Role).filter(Role.name == "JOB_SEEKER").first()
-        if not job_seeker_role:
-            return JSONResponse(
-                status_code=500, content={"message": "JOB_SEEKER role not found"}
-            )
-        user_role_id = job_seeker_role.id
+    # Public signup always creates a job seeker; never take the role from the request
+    job_seeker_role = db.query(Role).filter(Role.name == "JOB_SEEKER").first()
+    if not job_seeker_role:
+        return JSONResponse(
+            status_code=500, content={"message": "JOB_SEEKER role not found"}
+        )
     
     # Process CV file if provided
     cv_data = None
@@ -181,7 +164,7 @@ async def signup(
         name=name,
         email=email,
         password=utils.hash(password),
-        role_id=user_role_id,  # Use the determined role_id
+        role_id=job_seeker_role.id,
         username=username,
         contact=contact,
         company_name=company_name,
