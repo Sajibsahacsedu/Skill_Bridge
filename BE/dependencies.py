@@ -9,7 +9,19 @@ from models import User, Role, RolePermission, Permission, Session
 
 
 
-async def get_user_from_session(
+def get_role_permissions(db, role_id: int) -> list:
+    """Permission names of a role, in one query."""
+    rows = (
+        db.query(Permission.name)
+        .join(RolePermission, RolePermission.permission_id == Permission.id)
+        .filter(RolePermission.role_id == role_id)
+        .order_by(Permission.id)
+        .all()
+    )
+    return [row.name for row in rows]
+
+
+def get_user_from_session(
     SESSION: Annotated[str, Cookie()] = None, db: Session = Depends(get_db)
 ):
     if not SESSION:
@@ -27,19 +39,7 @@ async def get_user_from_session(
         else:
             user = db.query(User).filter(User.id == session.user_id).first()
             role = db.query(Role).filter(Role.id == user.role_id).first()
-            role_permissions = (
-                db.query(RolePermission).filter(RolePermission.role_id == role.id).all()
-            )
-            permissions = []
-            for rp in role_permissions:
-                permission = (
-                    db.query(Permission)
-                    .filter(Permission.id == rp.permission_id)
-                    .first()
-                )
-                permissions.append(permission.name)
-
-         
+            permissions = get_role_permissions(db, role.id)
 
             return {
                 "id": user.id,

@@ -2,12 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import Layout from "../../components/layout/Layout";
 import { useAuth } from "../../context/Auth";
 import { message } from "antd";
-import { useReactToPrint } from "react-to-print";
 import {
   Loader2,
   Download,
   RefreshCw,
-  Shuffle,
   Copy,
   FileText,
   Wand2,
@@ -60,19 +58,13 @@ const CVgenerate = () => {
   });
 
   const previewIframeRef = useRef(null);
-  const printContainerRef = useRef(null);
-  const triggerPrint = useReactToPrint({
-    content: () => printContainerRef.current,
-    contentRef: printContainerRef,
-    documentTitle: `${auth?.user?.name || "generated"}_CV`,
-  });
 
   const handleDownload = () => {
     if (!previewHtml) {
       message.warning("Generate your CV before downloading");
       return;
     }
-    triggerPrint();
+    previewIframeRef.current?.contentWindow?.print();
   };
 
   const generateCv = async () => {
@@ -210,7 +202,6 @@ const CVgenerate = () => {
       .filter(Boolean);
 
   const handleRefreshContent = () => generateCv();
-  const handleNextDesign = () => generateCv();
 
   const handleCopy = async () => {
     if (!previewHtml) return;
@@ -570,13 +561,6 @@ const CVgenerate = () => {
                 >
                   <RefreshCw className="h-4 w-4" /> Refresh Content
                 </button>
-                <button
-                  onClick={handleNextDesign}
-                  disabled={isGenerating}
-                  className="px-4 py-3 bg-white text-blue-800 rounded-xl flex items-center gap-2 shadow-md hover:shadow-lg disabled:opacity-70"
-                >
-                  <Shuffle className="h-4 w-4" /> Switch layout
-                </button>
               </div>
             </div>
             <div className="flex gap-3">
@@ -613,7 +597,7 @@ const CVgenerate = () => {
             <div className="p-4 rounded-xl border border-red-200 bg-red-50 text-red-600 text-sm">{error}</div>
           )}
 
-          <div className="grid gap-6 lg:grid-cols-[1.4fr_0.6fr]">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_0.6fr]">
             <div className="bg-white rounded-3xl border border-gray-100 shadow-lg p-6">
               <div className="flex items-center justify-between mb-4">
                 <div>
@@ -724,16 +708,6 @@ const CVgenerate = () => {
           </div>
         </div>
       </div>
-      <div
-        ref={printContainerRef}
-        aria-hidden="true"
-        style={{ position: "absolute", top: 0, left: "-9999px", width: "210mm" }}
-        dangerouslySetInnerHTML={{
-          __html:
-            previewHtml ||
-            "<div style='font-family: sans-serif; padding: 16px;'>Generate a CV to download the PDF.</div>",
-        }}
-      />
     </Layout>
   );
 };

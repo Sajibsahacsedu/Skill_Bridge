@@ -1,3 +1,4 @@
+import copy
 import io
 import json
 import re
@@ -5,10 +6,7 @@ from typing import Any, Dict, List
 
 import PyPDF2
 
-try:
-    import openai
-except ImportError:  # pragma: no cover - openai is installed in prod environment
-    openai = None
+import llm  # Gemini API helper (see llm.py)
 
 from config import settings
 
@@ -23,13 +21,23 @@ except ImportError:
     NLTK_AVAILABLE = False
 
 
+# Used when no "Skills" section can be read from the CV layout.
+KNOWN_SKILLS = [
+    "Python", "Java", "JavaScript", "TypeScript", "C++", "C#", "SQL", "HTML", "CSS", "React", "Redux",
+    "Angular", "Vue.js", "Node.js", "Express.js", "Django", "Flask", "FastAPI", "PostgreSQL", "MySQL",
+    "MongoDB", "GraphQL", "Docker", "Kubernetes", "AWS", "Git", "Linux", "MATLAB", "Excel",
+    "Machine Learning", "TensorFlow", "PyTorch", "Pandas", "NumPy", "SASS",
+]
+
+# AI results keyed by CV text, so each CV is only sent to the AI once per server run.
+_ai_cache: Dict[str, Dict[str, Any]] = {}
+
+
 class CVProcessor:
     MAX_CHARS_FOR_PARSE = 9000
 
     def __init__(self):
-        self.openai_available = bool(getattr(settings, "apikey", None) and openai)
-        if self.openai_available:
-            openai.api_key = settings.apikey
+        self.openai_available = llm.is_configured()
 
     @staticmethod
     def extract_text_from_pdf(pdf_data):
@@ -122,17 +130,26 @@ class CVProcessor:
             print(f"Error generating summary: {exc}")
             return "Error generating summary."
 
-    def extract_key_info(self, text: str) -> Dict[str, Any]:
-        """Extract structured information from CV text using OpenAI with heuristic fallback."""
+    def extract_key_info(self, text: str, use_ai: bool = True) -> Dict[str, Any]:
+        """Extract structured CV information with AI, or by simple rules when AI is off or fails."""
         if not text:
             return {}
 
-        if self.openai_available:
+        if text in _ai_cache:
+            return copy.deepcopy(_ai_cache[text])
+
+        if use_ai and self.openai_available:
             ai_payload = self._extract_with_openai(text)
             if ai_payload:
+                _ai_cache[text] = copy.deepcopy(ai_payload)
                 return ai_payload
 
         fallback = self._rule_based_sections(text)
+        if not fallback["skills"]:
+            fallback["skills"] = [
+                skill for skill in KNOWN_SKILLS
+                if re.search(rf"(?<![\w]){re.escape(skill)}(?![\w+#])", text, re.IGNORECASE)
+            ]
         return self._normalize_ai_payload(fallback)
 
     def _extract_with_openai(self, text: str) -> Dict[str, Any]:
@@ -196,20 +213,15 @@ Only return strict JSON. Do not wrap the response in code fences. Resume text:
 """
 
         try:
-            response = openai.chat.completions.create(
-                model="gpt-4o-mini",
-                temperature=0.15,
-                max_tokens=1400,
-                messages=[
+            response = llm.complete([
                     {
                         "role": "system",
                         "content": "You are an API that extracts structured data from resumes and always responds with terse JSON.",
                     },
                     {"role": "user", "content": prompt},
-                ],
-            )
+                ])
 
-            raw_content = response.choices[0].message.content.strip()
+            raw_content = response.strip()
             json_blob = self._extract_json_block(raw_content)
             parsed = json.loads(json_blob)
             return self._normalize_ai_payload(parsed)

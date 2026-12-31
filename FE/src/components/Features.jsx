@@ -42,51 +42,51 @@ export default function Features() {
   const features = [
     {
       icon: <CreditCard className="h-10 w-10" />,
-      title: "User Registration & Role Selection",
+      title: "Your Profile",
       description:
-        "Register, complete your profile, and select your preferred roles and tech stacks.",
+        "See the skills, education and projects read from your CV.",
       color: "from-blue-400 to-cyan-300",
-      path: "/admin",
+      path: "/adminProfile",
     },
     {
       icon: <TrendingUp className="h-10 w-10" />,
-      title: "Smart CV Generator",
+      title: "CV Generator",
       description:
-        "Automatically generate a professional CV using your provided keywords and experience.",
+        "Generate a professional CV from your details with AI.",
       color: "from-purple-400 to-indigo-300",
       path: "/cvgenerate",
     },
     {
       icon: <Gift className="h-10 w-10" />,
-      title: "Job Application System",
+      title: "Job Matching",
       description:
-        "Browse and apply for open positions tailored to your skills and interests.",
+        "See how well you match each job and which skills are missing.",
       color: "from-pink-400 to-rose-300",
       path: "/matchJob",
     },
     {
       icon: <Shield className="h-10 w-10" />,
-      title: "Online Exam & Interview Scheduling",
+      title: "Skill Assessment",
       description:
-        "Take technical or behavioral assessments and schedule interviews with ease.",
+        "Take an AI-written quiz and get your score straight away.",
       color: "from-emerald-400 to-teal-300",
       path: "/genAssesment",
     },
     {
       icon: <Zap className="h-10 w-10" />,
-      title: "Automated Scoring & Feedback",
+      title: "AI Mentor",
       description:
-        "Receive detailed scores, ratings, and feedback after exams and interviews.",
+        "Ask career questions and practise interviews by chat, with replies read aloud.",
       color: "from-amber-400 to-yellow-300",
       path: "/voiceChat2",
     },
     {
       icon: <BarChart className="h-10 w-10" />,
-      title: "Admin Dashboard & Analytics",
+      title: "Career Roadmap",
       description:
-        "Admins manage users, jobs, exams, and view platform-wide analytics and reports.",
+        "Get a month-by-month learning plan for your target role.",
       color: "from-red-400 to-orange-300",
-      path: "/admin",
+      path: "/career-roadmap",
     },
   ];
 
@@ -113,11 +113,23 @@ export default function Features() {
             "SF Pro Display, SF Pro Icons, Helvetica Neue, Helvetica, Arial, sans-serif",
         }}
       >
-        
-        
+        <h2 className="text-3xl font-bold text-center text-slate-900 mb-10">What you can do</h2>
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {features.map((feature) => (
+            <Link
+              key={feature.title}
+              to={feature.path}
+              className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition"
+            >
+              <div className="text-blue-500 mb-4">{feature.icon}</div>
+              <h3 className="text-lg font-semibold text-slate-900">{feature.title}</h3>
+              <p className="mt-2 text-sm text-slate-600">{feature.description}</p>
+            </Link>
+          ))}
+        </div>
       </div>
 
-      <style jsx>{`
+      <style>{`
         @keyframes blob {
           0% {
             transform: translate(0px, 0px) scale(1);

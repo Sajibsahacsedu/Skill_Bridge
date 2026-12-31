@@ -2,40 +2,34 @@ from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from config import settings
-import os
 
-# Check if running in Docker (environment variable set in docker-compose.yml)
-IN_DOCKER = os.environ.get('IN_DOCKER', '').lower() in ('true', '1', 't')
 
-# Use the appropriate database URL based on environment
-if IN_DOCKER:
-    # When running in Docker, use the service name
-    sqlAlchemyDatabaseUrl = f"postgresql://{settings.database_username}:{settings.database_password}@db:{settings.database_port}/{settings.database_name}"
+def normalized_database_url() -> str:
+    """Return DATABASE_URL in the form SQLAlchemy + psycopg2 expect (Supabase needs SSL)."""
+    url = settings.database_url.strip()
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    if "supabase." in url and "sslmode=" not in url:
+        url += ("&" if "?" in url else "?") + "sslmode=require"
+    return url
+
+
+sqlAlchemyDatabaseUrl = normalized_database_url()
+
+# pool_pre_ping drops connections the cloud pooler closed while the app sat idle.
+if sqlAlchemyDatabaseUrl.startswith("sqlite"):
+    # Offline demo mode (start.sh uses this when Supabase is unreachable).
+    engine = create_engine(sqlAlchemyDatabaseUrl, connect_args={"check_same_thread": False})
 else:
-    # When running locally, use localhost
-    sqlAlchemyDatabaseUrl = f"postgresql://{settings.database_username}:{settings.database_password}@localhost:{settings.database_port}/{settings.database_name}"
+    engine = create_engine(sqlAlchemyDatabaseUrl, pool_pre_ping=True, pool_recycle=300, connect_args={"connect_timeout": 10})
 
-# Initialize the database engine
-engine = create_engine(sqlAlchemyDatabaseUrl)
-
-# Create a session factory
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
 
-class DatabaseSessionSingleton:
-    _instance = None
-
-    @classmethod
-    def get_instance(cls):
-        if cls._instance is None:
-            cls._instance = SessionLocal()  # Only create the session once
-        return cls._instance
-
-
-# Modify get_db to use the Singleton instance
 def get_db():
-    db = DatabaseSessionSingleton.get_instance()
+    """One session per request, always closed afterwards."""
+    db = SessionLocal()
     try:
         yield db
     finally:

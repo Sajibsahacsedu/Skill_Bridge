@@ -438,7 +438,7 @@ function AdminProfile() {
                       Skills Snapshot
                     </h2>
                     <span className="text-xs uppercase tracking-wide text-gray-400">
-                      Powered by OpenAI parsing
+                      Read from your CV
                     </span>
                   </div>
                   <div className="space-y-4">

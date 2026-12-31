@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends, HTTPException, status
 from database import get_db
 from pydantic import BaseModel, EmailStr
-from dependencies import get_user_from_session
+from dependencies import get_user_from_session, get_role_permissions
 from models import User, Session as SessionModel
 from fastapi.responses import JSONResponse, Response
 from datetime import datetime
@@ -18,7 +18,6 @@ from models import (
     Role,
     RolePermission,
     Permission,
-    ForgotPassword
 )
 from cv_processor import CVProcessor
 from uuid import uuid4
@@ -48,7 +47,7 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 @router.post("/login")
-async def login(request: LoginRequest, db: Session = Depends(get_db)):
+def login(request: LoginRequest, db: Session = Depends(get_db)):
     # Check user credentials
     user = db.query(User).filter(User.email == request.email).first()
     if user is None:
@@ -74,13 +73,7 @@ async def login(request: LoginRequest, db: Session = Depends(get_db)):
 
     # Fetch role and permissions
     role = db.query(Role).filter(Role.id == user.role_id).first()
-    role_permissions = (
-        db.query(RolePermission).filter(RolePermission.role_id == role.id).all()
-    )
-    permissions = [
-        db.query(Permission).filter(Permission.id == rp.permission_id).first().name
-        for rp in role_permissions
-    ]
+    permissions = get_role_permissions(db, role.id)
 
     # No room data needed
 
@@ -99,7 +92,7 @@ async def login(request: LoginRequest, db: Session = Depends(get_db)):
             
             if cv_text:
                 cv_summary = processor.generate_summary(cv_text)
-                cv_key_info = processor.extract_key_info(cv_text)
+                cv_key_info = processor.extract_key_info(cv_text, use_ai=False)
         except Exception as e:
             print(f"Error processing CV: {e}")
             # Continue without summary if there's an error
@@ -137,7 +130,7 @@ async def login(request: LoginRequest, db: Session = Depends(get_db)):
 
 
 @router.get("/me")
-async def get_profile(user: User = Depends(get_user_from_session), db: Session = Depends(get_db)):
+def get_profile(user: User = Depends(get_user_from_session), db: Session = Depends(get_db)):
     # If user is a dictionary (from the session), fetch the complete user object
     if isinstance(user, dict):
         user = db.query(User).filter(User.id == user["id"]).first()
@@ -157,7 +150,7 @@ async def get_profile(user: User = Depends(get_user_from_session), db: Session =
             
             if cv_text:
                 cv_summary = processor.generate_summary(cv_text)
-                cv_key_info = processor.extract_key_info(cv_text)
+                cv_key_info = processor.extract_key_info(cv_text, use_ai=False)
         except Exception as e:
             print(f"Error processing CV in get_profile: {e}")
             # Continue without summary if there's an error
@@ -183,15 +176,16 @@ async def get_profile(user: User = Depends(get_user_from_session), db: Session =
 
 
 @router.get("/logout")
-async def logout(
+def logout(
     user: User = Depends(get_user_from_session), db: Session = Depends(get_db)
 ):
     session = db.query(Session).filter(Session.user_id == user["id"]).first()
-    db.delete(session)
+    if session:
+        db.delete(session)
     db.commit()
 
     response = JSONResponse(status_code=200, content={"message": "Logged out"})
-    response.delete_cookie("SESSION")
+    response.delete_cookie("SESSION", samesite="none", secure=True, httponly=True)
 
     return response
 
@@ -202,7 +196,7 @@ class ChangePasswordRequest(BaseModel):
 
 
 @router.post("/change-password")
-async def change_password(
+def change_password(
     request: ChangePasswordRequest,
     user: User = Depends(get_user_from_session),
     db: Session = Depends(get_db),
@@ -219,51 +213,3 @@ async def change_password(
     return JSONResponse(status_code=200, content={"message": "Password changed"})
 
 
-class ForgotPasswordRequest(BaseModel):
-    email: str
-
-
-@router.post("/forgot-password")
-async def forgot_password(
-    request: ForgotPasswordRequest, db: Session = Depends(get_db)
-):
-    user = db.query(User).filter(User.email == request.email).first()
-    if user is None:
-        return JSONResponse(status_code=400, content={"message": "Invalid email"})
-
-    token = str(uuid4().int)[:4]
-    forgot_password = ForgotPassword(
-        user_id=user.id,
-        token=token,
-        expires=datetime.now().timestamp() + 60 * 60,  # 1 hour
-    )
-    db.add(forgot_password)
-    db.commit()
-
-    utils.sendEmail("Forgot password", f"Your token is {token}", user.email)
-
-    return JSONResponse(status_code=200, content={"message": "Otp sent"})
-
-
-class ResetPasswordRequest(BaseModel):
-    token: str
-    new_password: str
-
-
-@router.post("/reset-password")
-async def reset_password(request: ResetPasswordRequest, db: Session = Depends(get_db)):
-    forgot_password = (
-        db.query(ForgotPassword).filter(ForgotPassword.token == request.token).first()
-    )
-    if forgot_password is None:
-        return JSONResponse(status_code=400, content={"message": "Invalid Otp"})
-
-    if forgot_password.expires < datetime.now().timestamp():
-        return JSONResponse(status_code=400, content={"message": "Otp expired"})
-
-    user = db.query(User).filter(User.id == forgot_password.user_id).first()
-    user.password = pwd_context.hash(request.new_password)
-    db.delete(forgot_password)
-    db.commit()
-
-    return JSONResponse(status_code=200, content={"message": "Password reset"})

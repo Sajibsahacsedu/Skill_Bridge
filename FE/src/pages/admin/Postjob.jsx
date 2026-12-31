@@ -11,7 +11,7 @@ function Postjob() {
     company_name: "",
     location: "",
     salary: "",
-    skills: [""],
+    skills: [],
     experience: "",
   });
 
@@ -85,7 +85,7 @@ function Postjob() {
           company_name: "",
           location: "",
           salary: "",
-          skills: [""],
+          skills: [],
           experience: "",
         });
       } else {

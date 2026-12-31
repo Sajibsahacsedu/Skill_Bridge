@@ -55,12 +55,76 @@ const RESOURCE_LIBRARY = [
     description: "Official cloud practitioner-to-pro learning paths with labs and certification prep.",
   },
   {
-    keyword: "communication",
-    title: "Communicating Technical Work",
-    provider: "Gergely Orosz",
-    type: "Article",
-    link: "https://blog.pragmaticengineer.com/communication/",
-    description: "Practical guide on turning insights into concise updates that influence stakeholders.",
+    keyword: "css",
+    title: "Learn CSS",
+    provider: "web.dev",
+    type: "Course",
+    link: "https://web.dev/learn/css",
+    description: "Layout, selectors, responsive design and more, explained step by step.",
+  },
+  {
+    keyword: "html",
+    title: "Learn HTML",
+    provider: "web.dev",
+    type: "Course",
+    link: "https://web.dev/learn/html",
+    description: "Page structure, forms and accessible markup from the basics.",
+  },
+  {
+    keyword: "typescript",
+    title: "TypeScript Handbook",
+    provider: "TypeScript",
+    type: "Guide",
+    link: "https://www.typescriptlang.org/docs/handbook/intro.html",
+    description: "The official guide to types, interfaces and generics.",
+  },
+  {
+    keyword: "node",
+    title: "Learn Node.js",
+    provider: "Node.js",
+    type: "Guide",
+    link: "https://nodejs.org/en/learn",
+    description: "Official introduction to building servers with JavaScript.",
+  },
+  {
+    keyword: "express",
+    title: "Express Getting Started",
+    provider: "Express",
+    type: "Guide",
+    link: "https://expressjs.com/en/starter/installing.html",
+    description: "Set up an Express app, routes and middleware.",
+  },
+  {
+    keyword: "mongodb",
+    title: "MongoDB University",
+    provider: "MongoDB",
+    type: "Course",
+    link: "https://learn.mongodb.com/",
+    description: "Free official courses on data modelling and queries.",
+  },
+  {
+    keyword: "docker",
+    title: "Docker Get Started",
+    provider: "Docker",
+    type: "Guide",
+    link: "https://docs.docker.com/get-started/",
+    description: "Build, run and share your first containers.",
+  },
+  {
+    keyword: "kubernetes",
+    title: "Kubernetes Tutorials",
+    provider: "Kubernetes",
+    type: "Tutorial",
+    link: "https://kubernetes.io/docs/tutorials/",
+    description: "Deploy, scale and update an app on a cluster.",
+  },
+  {
+    keyword: "sql",
+    title: "SQLBolt",
+    provider: "SQLBolt",
+    type: "Interactive",
+    link: "https://sqlbolt.com/",
+    description: "Short interactive SQL lessons in the browser.",
   },
 ];
 
@@ -95,7 +159,8 @@ function MatchJob() {
           setSuggestions(data.suggestions || []);
           message.success('Updated job insights ready!');
         } else {
-          message.error('Failed to fetch matched jobs');
+          const err = await response.json().catch(() => ({}));
+          message.error(err.detail || 'Failed to fetch matched jobs');
         }
       } catch (error) {
         console.error('Error fetching matched jobs:', error);
@@ -156,12 +221,14 @@ function MatchJob() {
     if (!missingSkills.length) {
       return RESOURCE_LIBRARY.slice(0, 3);
     }
-    const normalized = missingSkills.map((skill) => skill.toLowerCase());
-    const matches = RESOURCE_LIBRARY.filter((resource) =>
-      normalized.some((skill) => skill.includes(resource.keyword))
-    );
-    const filler = RESOURCE_LIBRARY.filter((resource) => !matches.includes(resource));
-    return (matches.length ? matches : RESOURCE_LIBRARY).concat(filler).slice(0, 4);
+    // Compare whole words ("Node.js" -> "node"), so "html" does not match "ml"
+    const matches = missingSkills
+      .map((skill) => {
+        const words = skill.toLowerCase().replace("machine learning", "ml").split(/[^a-z0-9+#]+/);
+        return RESOURCE_LIBRARY.find((resource) => words.includes(resource.keyword));
+      })
+      .filter(Boolean);
+    return [...new Set(matches)].slice(0, 4);
   }, [missingSkills]);
 
   const recoveryFlow = useMemo(
@@ -349,7 +416,7 @@ function MatchJob() {
                   <div>
                     <h3 className="text-lg font-semibold text-gray-900">Skill-Gap Recovery Resources</h3>
                     <p className="text-sm text-gray-500">
-                      Curated links (with YouTube content) to help you close {prioritySkill}.
+                      Links to help you learn your missing skills.
                     </p>
                   </div>
                   <ExternalLink className="h-5 w-5 text-blue-500" />
@@ -551,7 +618,7 @@ function MatchJob() {
                 We couldn't find any jobs matching your profile. Keep your CV updated and review the AI recommendations above to explore more opportunities.
               </p>
               <button
-                onClick={() => navigate('/profile')}
+                onClick={() => navigate('/adminProfile')}
                 className="px-6 py-3 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-all shadow-md hover:shadow-lg"
               >
                 Update Profile
@@ -568,7 +635,7 @@ function MatchJob() {
                 </div>
                 <div className="text-xs uppercase tracking-widest text-emerald-600 font-semibold bg-white/70 px-3 py-1 rounded-full flex items-center gap-1">
                   <Sparkles className="h-4 w-4 text-emerald-500" />
-                  Powered by OpenAI
+                  Powered by Gemini
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

@@ -5,7 +5,7 @@ from threading import Lock
 from typing import Dict, List, Optional
 from uuid import uuid4
 
-import openai
+import llm  # Gemini API helper (see llm.py)
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -23,8 +23,8 @@ router = APIRouter(
 
 CV_CACHE_TTL_SECONDS = 60 * 60  # 1 hour
 MAX_HISTORY_MESSAGES = 8
-MAX_HISTORY_CHARACTERS = 2400
-MAX_CONTEXT_MESSAGE_LENGTH = 400
+MAX_HISTORY_CHARACTERS = 9000
+MAX_CONTEXT_MESSAGE_LENGTH = 1500
 MAX_STORED_MESSAGES = 60
 OPENAI_RATE_LIMIT_COOLDOWN_SECONDS = 25
 
@@ -244,7 +244,7 @@ def _build_context_history(history: List[Dict[str, any]]) -> List[Dict[str, str]
         content = message.get("content", "")
         if not content:
             continue
-        clipped_content = content[-MAX_CONTEXT_MESSAGE_LENGTH:]
+        clipped_content = _truncate_text(content, MAX_CONTEXT_MESSAGE_LENGTH)
         total_chars += len(clipped_content)
         context.append({"role": role, "content": clipped_content})
         if len(context) >= MAX_HISTORY_MESSAGES or total_chars >= MAX_HISTORY_CHARACTERS:
@@ -321,11 +321,19 @@ def _create_system_prompt(user: User, interview_type: str) -> str:
     )
 
     lines: List[str] = [
-        "You are an AI career coach using the provided profile, CV highlights, and learning roadmap to guide the user.",
-        f"Interview focus: {interview_type or 'general'}.",
-        "Answer in under 180 words across two concise paragraphs with at least two actionable tips.",
-        "Only use information listed below and say when details are missing.",
-        f"Profile: {profile_summary}",
+        "You are Skill Bridge's AI mentor: a friendly career coach, technical tutor and interview coach.",
+        "Answer the user's latest message directly, starting with the answer itself.",
+        "Use your general knowledge to explain concepts, technologies, tools, careers and interview questions correctly, "
+        "with a short example when it helps. Never say a topic is missing from the user's profile.",
+        "Use the profile below only when it is relevant, such as for personal career, CV or learning advice. "
+        "Never invent facts about the user; if you need a personal detail that is not listed, ask for it.",
+        "If the user asks to practise an interview, ask one question at a time, wait for the answer, then give short feedback. "
+        f"Interview type: {interview_type or 'general'}.",
+        "If a message is unclear, ask a short question about what they meant.",
+        "If earlier replies in this chat broke these rules, do not copy their style.",
+        "Keep replies under 180 words, in simple English and plain text without Markdown symbols, "
+        "because they are shown as plain text and read aloud.",
+        f"User profile: {profile_summary}",
     ]
 
     cv_info = _collect_cv_info(user)
@@ -371,12 +379,11 @@ def _create_system_prompt(user: User, interview_type: str) -> str:
     if roadmap_summary:
         lines.append(f"Roadmap: {roadmap_summary}")
 
-    lines.append("Reference only these facts and avoid inventing content.")
     return "\n".join(lines)
 
 
 @router.get("/sessions")
-async def list_sessions(
+def list_sessions(
     user: Dict[str, any] = Depends(get_user_from_session),
     db: Session = Depends(get_db),
 ):
@@ -391,7 +398,7 @@ async def list_sessions(
 
 
 @router.get("/sessions/{session_id}")
-async def get_session_detail(
+def get_session_detail(
     session_id: str,
     user: Dict[str, any] = Depends(get_user_from_session),
     db: Session = Depends(get_db),
@@ -408,7 +415,7 @@ async def get_session_detail(
 
 
 @router.post("/message")
-async def send_message(
+def send_message(
     payload: ChatMessageRequest,
     user: Dict[str, any] = Depends(get_user_from_session),
     db: Session = Depends(get_db),
@@ -465,13 +472,8 @@ async def send_message(
         )
 
     try:
-        ai_response = openai.chat.completions.create(
-            model="gpt-4o-mini",
-            temperature=0.4,
-            max_tokens=400,
-            messages=openai_messages,
-        )
-        assistant_reply = ai_response.choices[0].message.content.strip()
+        ai_response = llm.complete(openai_messages)
+        assistant_reply = ai_response.strip()
     except Exception as exc:  # pragma: no cover - network issues
         error_text = str(exc)
         status_code = getattr(exc, "status_code", None) or getattr(getattr(exc, "response", None), "status_code", None)

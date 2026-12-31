@@ -17,6 +17,7 @@ function Header() {
   }, [location.pathname]);
 
   const handleLogout = () => {
+    fetch(`${import.meta.env.VITE_APP_API}/api/auth/logout`, { credentials: 'include' }).catch(() => {});
     localStorage.removeItem('user');
     setAuth({
       user: null
@@ -30,22 +31,9 @@ function Header() {
   };
 
   return (
-    <header className="bg-[#d6ecff] text-[#0f2f63] shadow-md h-20 fixed top-0 right-0 left-0 z-40 pl-64 border-b border-[#b4dcff]">
+    <header className="bg-[#d6ecff] text-[#0f2f63] shadow-md h-20 fixed top-0 right-0 left-0 z-40 lg:pl-64 border-b border-[#b4dcff]">
       <div className="flex items-center justify-between h-full px-6">
-        {/* Search Bar */}
-        <div className="flex-1 max-w-2xl">
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="h-5 w-5 text-[#5d9ff8]" />
-            </div>
-            <input
-              type="text"
-              className="block w-full pl-10 pr-3 py-2.5 border border-[#b4dcff] rounded-xl bg-[#f4f9ff] text-[#0f2f63] placeholder-[#8ab6f3] 
-                focus:outline-none focus:ring-2 focus:ring-[#5d9ff8] focus:border-[#5d9ff8] transition-all duration-200"
-              placeholder="Search..."
-            />
-          </div>
-        </div>
+        <div className="flex-1" />
 
         {/* Login Button (only shown when not logged in) */}
         {!auth?.user ? (
@@ -109,14 +97,6 @@ function Header() {
                       >
                         <User className="mr-3 h-5 w-5" />
                         Profile
-                      </Link>
-                      <Link
-                        to="/settings"
-                        className="flex items-center px-4 py-2.5 text-sm text-[#1f4ba0] hover:bg-[#e4f1ff] hover:text-[#0f2f63] transition-all duration-200"
-                        role="menuitem"
-                      >
-                        <Settings className="mr-3 h-5 w-5" />
-                        Settings
                       </Link>
                       <button
                         onClick={handleLogout}

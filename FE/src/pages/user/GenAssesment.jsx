@@ -1,3 +1,4 @@
+import { saveGeneratedAssessment } from "../../services/assessmentService";
 import React, { useEffect, useMemo, useState } from 'react';
 import { message, Tooltip } from 'antd';
 import { Loader, Sparkles, RefreshCw, History, Play, ClipboardList, Target } from 'lucide-react';
@@ -229,6 +230,7 @@ function GenAssessment() {
   const redirectToAssessment = () => {
     if (!questionsData) return;
     const params = new URLSearchParams();
+    saveGeneratedAssessment(questionsData);
     questionsData.skills_assessed.forEach((skill) => params.append('skills', skill));
     window.location.href = `/assesment?${params.toString()}`;
   };

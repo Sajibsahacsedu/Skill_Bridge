@@ -1,20 +1,25 @@
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
 
 class Settings(BaseSettings):
-    database_hostname: str
-    database_port: int
-    database_password: str
-    database_username: str
-    database_name: str
-    secret_key: str
-    algorithm: str
-    access_token_expire_minutes: int
-    email_sender: str
-    email_password: str
+    # Full Postgres connection string. For Supabase use the "Session pooler" URI
+    # from Project -> Connect, e.g.
+    # postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres
     database_url: str
-    apikey: str                
 
-    class Config:
-        env_file = ".env"  # Load environment variables from the .env file
+    # Auth
+    secret_key: str = "change-me"
+    algorithm: str = "HS256"
+    access_token_expire_minutes: int = 60
+
+    # Optional Gmail account for welcome emails (leave blank to skip emails)
+    email_sender: str = ""
+    email_password: str = ""
+
+    # Gemini API key (used by llm.py through the environment)
+    gemini_api_key: str = ""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
 
 settings = Settings()

@@ -3,11 +3,12 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 from database import Base
-from models import User, Session, Role, RolePermission, Permission, ForgotPassword
+from models import User, Session, Role, RolePermission, Permission
 from alembic import context
 from config import settings
 from pathlib import Path
 import os
+from database import sqlAlchemyDatabaseUrl
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -16,18 +17,9 @@ config = context.config
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
 
-# Check if running in Docker (environment variable set in docker-compose.yml)
-IN_DOCKER = os.environ.get('IN_DOCKER', '').lower() in ('true', '1', 't')
-
-# Use the appropriate database URL based on environment
-if IN_DOCKER:
-    # When running in Docker, use the service name
-    db_url = f"postgresql://{settings.database_username}:{settings.database_password}@db:{settings.database_port}/{settings.database_name}"
-else:
-    # When running locally, use localhost
-    db_url = f"postgresql://{settings.database_username}:{settings.database_password}@localhost:{settings.database_port}/{settings.database_name}"
-
-config.set_main_option("sqlalchemy.url", db_url)
+# Same connection string the app uses (DATABASE_URL in .env, e.g. Supabase).
+# '%' must be doubled because Alembic's config parser treats it as interpolation.
+config.set_main_option("sqlalchemy.url", sqlAlchemyDatabaseUrl.replace("%", "%%"))
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 

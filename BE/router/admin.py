@@ -31,7 +31,7 @@ class JobPost(BaseModel):
 
 
 @router.post("/postJob")
-async def post_job(job: JobPost, db: Session = Depends(get_db), 
+def post_job(job: JobPost, db: Session = Depends(get_db), 
                    user: User = Depends(permission_required("POST_JOB"))):
     latest_id = db.query(Job).order_by(Job.id.desc()).first()
     

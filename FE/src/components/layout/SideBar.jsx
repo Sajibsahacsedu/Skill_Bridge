@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Menu, X, Settings, Users, BookOpen, MessageSquare, Video, FileText  , VoicemailIcon, Shield, Target, PenSquare, Building2 } from 'lucide-react';
+import { Home, Menu, X, Settings, Users, BookOpen, MessageSquare, Video, FileText  , Bot, Shield, Target, PenSquare, Building2 } from 'lucide-react';
 //eslint-disable-next-line
 import { motion } from 'framer-motion';
 import { useAuth } from '../../context/Auth';
@@ -18,8 +18,7 @@ function SideBar() {
     { name: 'Match Job', href: '/matchJob', icon: MessageSquare },
     { name: 'Career Roadmap', href: '/career-roadmap', icon: Target },
     { name: 'Generate Assesment', href: '/genAssesment', icon: Video },
-    //{ name: 'Brain Gym', href: '/voiceChat', icon: FileText },
-    { name: 'Mentor Assistant', href: '/voiceChat2', icon: VoicemailIcon },
+    { name: 'Mentor Assistant', href: '/voiceChat2', icon: Bot },
     { name: 'CV Generate', href: '/cvgenerate', icon: FileText },
     // { name: 'Custom CV', href: '/cvcustom', icon: PenSquare },
   ];

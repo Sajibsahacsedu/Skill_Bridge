@@ -30,6 +30,16 @@ def createUserName(name: str):
     return userName
 
 def sendEmail(subject: str, body: str, receiver_email: str):
+    if not emailSender or not emailPassword:
+        logging.info("Email not configured; skipped: %s", subject)
+        return
+    try:
+        _send(subject, body, receiver_email)
+    except Exception as exc:  # never fail signup because email failed
+        logging.warning("Could not send email to %s: %s", receiver_email, exc)
+
+
+def _send(subject: str, body: str, receiver_email: str):
     message = EmailMessage()
     message.set_content(body)
     message["Subject"] = subject

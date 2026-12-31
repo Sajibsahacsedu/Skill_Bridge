@@ -1,6 +1,6 @@
 from models import Role, User, RolePermission, Permission
 import database
-from fastapi import Depends, APIRouter
+from fastapi import Depends, APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from fastapi.responses import JSONResponse
@@ -14,16 +14,23 @@ router = APIRouter(
 )
 
 
+ADMIN_ROLE, JOB_SEEKER_ROLE = 0, 2
+BUILT_IN_ROLES = {0, 1, 2}  # ADMIN, INTERVIEWER, JOB_SEEKER
+
+
 class RoleRequest(BaseModel):
     name: str
 
 
 @router.post("/createRole")
-async def create_role(
+def create_role(
     role: RoleRequest,
     user: User = Depends(permission_required("CREATE_ROLE")),
     db: Session = Depends(database.get_db),
 ):
+    db.query(Role.id).with_for_update().all()  # one role change at a time, so new ids never clash
+    if db.query(Role).filter(Role.name == role.name).first():
+        raise HTTPException(status_code=400, detail="A role with this name already exists")
     latest_id = db.query(Role).order_by(Role.id.desc()).first()
     db.add(Role(id=latest_id.id + 1, name=role.name))
     db.commit()
@@ -33,12 +40,16 @@ async def create_role(
 
 
 @router.put("/updateRole/{role_id}")
-async def update_role(
+def update_role(
     role_id: int,
     role: RoleRequest,
     user: User = Depends(permission_required("UPDATE_ROLE")),
     db: Session = Depends(database.get_db),
 ):
+    if role_id in BUILT_IN_ROLES:
+        raise HTTPException(status_code=400, detail="Built-in roles cannot be renamed")
+    if db.query(Role).filter(Role.name == role.name, Role.id != role_id).first():
+        raise HTTPException(status_code=400, detail="A role with this name already exists")
     db.query(Role).filter(Role.id == role_id).update({"name": role.name})
     db.commit()
     return JSONResponse(
@@ -51,14 +62,16 @@ class DeleteRoleRequest(BaseModel):
 
 
 @router.delete("/deleteRole")
-async def delete_role(
+def delete_role(
     role: DeleteRoleRequest,
     user: User = Depends(permission_required("DELETE_ROLE")),
     db: Session = Depends(database.get_db),
 ):
     role_id = role.role_id
+    if role_id in BUILT_IN_ROLES:
+        raise HTTPException(status_code=400, detail="Built-in roles cannot be deleted")
     db.query(RolePermission).filter(RolePermission.role_id == role_id).delete()
-    db.query(User).filter(User.role_id == role_id).update({"role_id": 0})
+    db.query(User).filter(User.role_id == role_id).update({"role_id": JOB_SEEKER_ROLE})
     db.query(Role).filter(Role.id == role_id).delete()
     db.commit()
     return JSONResponse(
@@ -72,7 +85,7 @@ class PermissionRequest(BaseModel):
 
 
 @router.post("/createPermission")
-async def create_permission(
+def create_permission(
     permission: PermissionRequest,
     user: User = Depends(permission_required("CREATE_PERMISSION")),
     db: Session = Depends(database.get_db),
@@ -96,17 +109,27 @@ class RolePermissionRequest(BaseModel):
 
 
 @router.put("/permissions")
-async def edit_role_permissions(
+def edit_role_permissions(
     role_permissions: RolePermissionRequest,
     user: User = Depends(permission_required("ASSIGN_ROLE_PERMISSION")),
     db: Session = Depends(database.get_db),
 ):
+    db.query(Role.id).with_for_update().all()  # one role change at a time, so new ids never clash
     already_assigned_ids = set(
         rp.permission_id
         for rp in db.query(RolePermission.permission_id)
         .filter(RolePermission.role_id == role_permissions.role_id)
         .all()
     )
+
+    removed_ids = already_assigned_ids - set(role_permissions.permissions)
+    if removed_ids and role_permissions.role_id == ADMIN_ROLE:
+        raise HTTPException(status_code=400, detail="Permissions cannot be removed from ADMIN")
+    if removed_ids:
+        db.query(RolePermission).filter(
+            RolePermission.role_id == role_permissions.role_id,
+            RolePermission.permission_id.in_(removed_ids),
+        ).delete()
 
     # Get permissions for validation
     db.query(Permission.name)\
@@ -130,7 +153,7 @@ async def edit_role_permissions(
 
     if new_permissions:
         db.bulk_save_objects(new_permissions)
-        db.commit()
+    db.commit()
 
     return JSONResponse(
         status_code=200, content={"message": "Role permissions updated successfully"}
@@ -138,22 +161,21 @@ async def edit_role_permissions(
 
 
 @router.get("/listAllRoles")
-async def get_roles(
+def get_roles(
     user: User = Depends(permission_required("LIST_ALL_ROLES")),
     db: Session = Depends(database.get_db),
 ):
-    roles = db.query(Role).all()
+    roles = db.query(Role).order_by(Role.id).all()
+    names_by_role = {}
+    for role_id, name in (
+        db.query(RolePermission.role_id, Permission.name)
+        .join(Permission, Permission.id == RolePermission.permission_id)
+        .order_by(Permission.id)
+    ):
+        names_by_role.setdefault(role_id, []).append(name)
     response = []
     for role in roles:
-        role_permissions = (
-            db.query(RolePermission).filter(RolePermission.role_id == role.id).all()
-        )
-        permissions = []
-        for rp in role_permissions:
-            permission = (
-                db.query(Permission).filter(Permission.id == rp.permission_id).first()
-            )
-            permissions.append(permission.name)
+        permissions = names_by_role.get(role.id, [])
 
         response.append({"id": role.id, "name": role.name, "permissions": permissions})
 
@@ -161,7 +183,7 @@ async def get_roles(
 
 
 @router.get("/listAllPermissions")
-async def list_permissions(
+def list_permissions(
     user: User = Depends(permission_required("LIST_ALL_PERMISSIONS")),
     db: Session = Depends(database.get_db),
 ):

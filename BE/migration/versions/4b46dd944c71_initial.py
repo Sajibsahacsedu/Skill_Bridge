@@ -87,24 +87,10 @@ def upgrade() -> None:
     )
     op.create_index(op.f('ix_roles_permissions_id'), 'roles_permissions', ['id'], unique=False)
 
-    # Create forgot_password table
-    op.create_table(
-        'forgot_password',
-        sa.Column('id', sa.Integer(), nullable=False),
-        sa.Column('user_id', sa.Integer(), nullable=True),
-        sa.Column('token', sa.String(), nullable=False),
-        sa.Column('expires', sa.Float(), nullable=False),
-        sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
-        sa.PrimaryKeyConstraint('id')
-    )
-    op.create_index(op.f('ix_forgot_password_id'), 'forgot_password', ['id'], unique=False)
 
 
 def downgrade() -> None:
     # Drop all tables in reverse order
-    op.drop_index(op.f('ix_forgot_password_id'), table_name='forgot_password')
-    op.drop_table('forgot_password')
-    
     op.drop_index(op.f('ix_roles_permissions_id'), table_name='roles_permissions')
     op.drop_table('roles_permissions')
     

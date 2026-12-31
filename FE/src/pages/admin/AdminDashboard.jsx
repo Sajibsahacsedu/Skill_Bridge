@@ -73,7 +73,7 @@ const AdminDashboard = () => {
       const data = await res.json();
       if (!res.ok) throw new Error(data?.detail || "Failed to load roles");
       setRoles(data);
-      if (data.length && !selectedRoleId) {
+      if (data.length && selectedRoleId === null) {
         setSelectedRoleId(data[0].id);
       }
     } catch (error) {
@@ -108,7 +108,7 @@ const AdminDashboard = () => {
   }, []);
 
   useEffect(() => {
-    if (!selectedRoleId || !roles.length || !permissions.length) return;
+    if (selectedRoleId === null || !roles.length || !permissions.length) return;
     const role = roles.find((r) => r.id === selectedRoleId);
     if (!role) return;
     const mappedIds =
@@ -247,7 +247,7 @@ const AdminDashboard = () => {
   };
 
   const handleSavePermissions = async () => {
-    if (!selectedRoleId) {
+    if (selectedRoleId === null) {
       message.warning("Select a role first");
       return;
     }

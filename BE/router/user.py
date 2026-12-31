@@ -45,7 +45,7 @@ class SignupRequest(BaseModel):
 
 
 @router.get("/allUsers")
-async def all_users(
+def all_users(
     user: User = Depends(permission_required("VIEW_USER")),
     db: Session = Depends(get_db),
 ):
@@ -80,7 +80,7 @@ async def all_users(
             
             if cv_text:
                 cv_summary = processor.generate_summary(cv_text)
-                cv_key_info = processor.extract_key_info(cv_text)
+                cv_key_info = processor.extract_key_info(cv_text, use_ai=False)
 
         # Construct the response for each user
         user_response = {
@@ -149,6 +149,10 @@ async def signup(
             return JSONResponse(
                 status_code=400, content={"message": "Invalid role ID"}
             )
+        if role.name == "ADMIN":
+            return JSONResponse(
+                status_code=403, content={"message": "Admin accounts cannot be self-registered"}
+            )
         user_role_id = role.id
     else:
         # Default to JOB_SEEKER role if no role_id provided
@@ -204,7 +208,7 @@ class CVSummaryRequest(BaseModel):
     user_id: int
 
 @router.post("/cv-summary")
-async def get_cv_summary(
+def get_cv_summary(
     request: CVSummaryRequest,
     current_user: User = Depends(permission_required("VIEW_USER")),
     db: Session = Depends(get_db),
@@ -247,7 +251,7 @@ async def get_cv_summary(
 
 
 @router.get("/my-cv-summary")
-async def get_my_cv_summary(
+def get_my_cv_summary(
     current_user: User = Depends(get_user_from_session),
     db: Session = Depends(get_db),
 ):

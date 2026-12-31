@@ -1,14 +1,27 @@
 import json
+import re
 from datetime import datetime
 from html import escape
 from typing import List, Dict, Any, Optional
 from urllib.parse import quote_plus
 
-import openai
+import llm  # Gemini API helper (see llm.py)
 from config import settings
 
-# Set OpenAI API key
-openai.api_key = settings.apikey
+
+def parse_json_reply(content: str) -> Any:
+    """Read the JSON in a model reply, even if it is fenced or contains ``` inside its strings."""
+    decoder = json.JSONDecoder(strict=False)
+    error = ValueError("No JSON found in the model reply")
+    # Whichever bracket opens first is the outer value.
+    for match in re.finditer(r"[\[{]", content):
+        try:
+            return decoder.raw_decode(content, match.start())[0]
+        except json.JSONDecodeError as exc:
+            error = exc
+            break
+    raise error
+
 
 class SkillAssessment:
     @staticmethod
@@ -111,28 +124,15 @@ class SkillAssessment:
         
         try:
             # Call OpenAI API
-            response = openai.chat.completions.create(
-                model="gpt-3.5-turbo",
-                messages=[
+            response = llm.complete([
                     {"role": "system", "content": "You are a technical interviewer creating skill assessment questions."},
                     {"role": "user", "content": prompt}
-                ],
-                temperature=0.7,
-                max_tokens=2000
-            )
+                ])
             
             # Extract and parse the response
-            content = response.choices[0].message.content
+            content = response
             
-            # Find JSON content (it might be wrapped in markdown code blocks)
-            json_content = content
-            if "```json" in content:
-                json_content = content.split("```json")[1].split("```")[0].strip()
-            elif "```" in content:
-                json_content = content.split("```")[1].split("```")[0].strip()
-                
-            # Parse JSON
-            questions = json.loads(json_content)
+            questions = parse_json_reply(content)
             return questions
 
         except Exception as e:
@@ -179,28 +179,15 @@ class SkillAssessment:
         
         try:
             # Call OpenAI API
-            response = openai.chat.completions.create(
-                model="gpt-3.5-turbo",
-                messages=[
+            response = llm.complete([
                     {"role": "system", "content": "You are a React developer creating UI development tasks."},
                     {"role": "user", "content": prompt}
-                ],
-                temperature=0.8,
-                max_tokens=1000
-            )
+                ])
             
             # Extract and parse the response
-            content = response.choices[0].message.content
+            content = response
             
-            # Find JSON content (it might be wrapped in markdown code blocks)
-            json_content = content
-            if "```json" in content:
-                json_content = content.split("```json")[1].split("```")[0].strip()
-            elif "```" in content:
-                json_content = content.split("```")[1].split("```")[0].strip()
-                
-            # Parse JSON
-            ui_task = json.loads(json_content)
+            ui_task = parse_json_reply(content)
             return ui_task
             
         except Exception as e:
@@ -262,28 +249,15 @@ class SkillAssessment:
                 }}
                 """
                 
-                response = openai.chat.completions.create(
-                    model="gpt-3.5-turbo",
-                    messages=[
+                response = llm.complete([
                         {"role": "system", "content": "You are a technical interviewer evaluating candidate responses."},
                         {"role": "user", "content": prompt}
-                    ],
-                    temperature=0.3,
-                    max_tokens=1000
-                )
+                    ])
                 
                 # Extract and parse the response
-                content = response.choices[0].message.content
+                content = response
                 
-                # Find JSON content
-                json_content = content
-                if "```json" in content:
-                    json_content = content.split("```json")[1].split("```")[0].strip()
-                elif "```" in content:
-                    json_content = content.split("```")[1].split("```")[0].strip()
-                    
-                # Parse JSON
-                evaluation = json.loads(json_content)
+                evaluation = parse_json_reply(content)
                 return evaluation
                 
         except Exception as e:
@@ -326,20 +300,15 @@ class CVGenerator:
         """
 
         try:
-            response = openai.chat.completions.create(
-                model="gpt-3.5-turbo",
-                messages=[
+            response = llm.complete([
                     {
                         "role": "system",
                         "content": "You are a professional CV/resume designer. Create beautiful, well-formatted CVs in HTML format with inline CSS.",
                     },
                     {"role": "user", "content": prompt},
-                ],
-                temperature=0.7,
-                max_tokens=2000,
-            )
+                ])
 
-            content = response.choices[0].message.content
+            content = response
             html_content = content
             if "```html" in content:
                 html_content = content.split("```html")[1].split("```")[0].strip()
@@ -474,20 +443,15 @@ This text belongs to the '{field_name}' section. Return only the corrected text:
 """
 
         try:
-            response = openai.chat.completions.create(
-                model="gpt-3.5-turbo",
-                messages=[
+            response = llm.complete([
                     {
                         "role": "system",
                         "content": "You are a helpful assistant that proofreads CV/resume content and returns corrected text only.",
                     },
                     {"role": "user", "content": prompt},
-                ],
-                temperature=0.3,
-                max_tokens=500,
-            )
+                ])
 
-            return response.choices[0].message.content.strip()
+            return response.strip()
         except Exception as exc:
             print(f"Error correcting text: {exc}")
             return text
@@ -535,20 +499,15 @@ Keep the summaries concise (max 2 sentences) and highlight how the role connects
 """
 
         try:
-            response = openai.chat.completions.create(
-                model="gpt-4o-mini",
-                temperature=0.45,
-                max_tokens=900,
-                messages=[
+            response = llm.complete([
                     {
                         "role": "system",
                         "content": "You are a meticulous career assistant that outputs strict JSON.",
                     },
                     {"role": "user", "content": prompt},
-                ],
-            )
+                ])
 
-            content = response.choices[0].message.content.strip()
+            content = response.strip()
             json_blob = JobRecommender._extract_json(content)
             parsed = json.loads(json_blob)
 
@@ -664,25 +623,15 @@ Use the provided data; do not fabricate employers or dates. If data is missing, 
 """
 
         try:
-            response = openai.chat.completions.create(
-                model="gpt-4o-mini",
-                temperature=0.35,
-                max_tokens=900,
-                messages=[
+            response = llm.complete([
                     {
                         "role": "system",
                         "content": "You convert profile data into clean JSON resume sections.",
                     },
                     {"role": "user", "content": prompt},
-                ],
-            )
-            raw_content = response.choices[0].message.content.strip()
-            if raw_content.startswith("```"):
-                if "```json" in raw_content:
-                    raw_content = raw_content.split("```json", 1)[1].split("```", 1)[0].strip()
-                else:
-                    raw_content = raw_content.split("```", 1)[1].split("```", 1)[0].strip()
-            return json.loads(raw_content)
+                ])
+            raw_content = response.strip()
+            return parse_json_reply(raw_content)
         except Exception as exc:  # pragma: no cover - fallback path
             print(f"Error generating resume sections: {exc}")
             return ResumeContentGenerator._fallback_sections(profile_payload)
@@ -718,25 +667,15 @@ Return ONLY valid JSON with this structure:
 """
 
         try:
-            response = openai.chat.completions.create(
-                model="gpt-4o-mini",
-                temperature=0.3,
-                max_tokens=1600,
-                messages=[
+            response = llm.complete([
                     {
                         "role": "system",
                         "content": "You turn profile JSON into complete HTML resumes with blue/white themes.",
                     },
                     {"role": "user", "content": prompt},
-                ],
-            )
-            raw_content = response.choices[0].message.content.strip()
-            if raw_content.startswith("```"):
-                if "```json" in raw_content:
-                    raw_content = raw_content.split("```json", 1)[1].split("```", 1)[0].strip()
-                else:
-                    raw_content = raw_content.split("```", 1)[1].split("```", 1)[0].strip()
-            parsed = json.loads(raw_content)
+                ])
+            raw_content = response.strip()
+            parsed = parse_json_reply(raw_content)
             return parsed
         except Exception as exc:  # pragma: no cover - fallback path
             print(f"Error generating full CV document: {exc}")
@@ -847,19 +786,14 @@ Ensure phases progress logically, include at least one hands-on project per phas
 
         plan: Dict[str, Any]
         try:
-            response = openai.chat.completions.create(
-                model="gpt-4o-mini",
-                temperature=0.4,
-                max_tokens=1400,
-                messages=[
+            response = llm.complete([
                     {
                         "role": "system",
                         "content": "You are an encouraging tech career coach who returns concise JSON only.",
                     },
                     {"role": "user", "content": prompt},
-                ],
-            )
-            raw_content = response.choices[0].message.content.strip()
+                ])
+            raw_content = response.strip()
             json_blob = CareerRoadmapGenerator._extract_json(raw_content)
             plan = json.loads(json_blob)
         except Exception as exc:  # pragma: no cover - fallback path

@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { message as antdMessage } from "antd";
 import {
-  Mic,
-  MicOff,
   Send,
   Sparkles,
   Volume2,
@@ -36,7 +34,6 @@ const VoiceChat2 = () => {
   const [sessions, setSessions] = useState([]);
   const [activeSession, setActiveSession] = useState(null);
   const [interviewType, setInterviewType] = useState("general");
-  const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [sessionsLoading, setSessionsLoading] = useState(false);
@@ -44,41 +41,6 @@ const VoiceChat2 = () => {
   const [error, setError] = useState(null);
 
   const messagesEndRef = useRef(null);
-  const recognition = useRef(null);
-
-  useEffect(() => {
-    if ("webkitSpeechRecognition" in window) {
-      recognition.current = new window.webkitSpeechRecognition();
-      recognition.current.continuous = true;
-      recognition.current.interimResults = true;
-
-      recognition.current.onresult = (event) => {
-        const transcript = Array.from(event.results)
-          .map((result) => result[0])
-          .map((result) => result.transcript)
-          .join("");
-
-        setInput(transcript);
-      };
-
-      recognition.current.onerror = (event) => {
-        console.error("Speech recognition error", event.error);
-        setIsListening(false);
-      };
-
-      recognition.current.onend = () => {
-        setIsListening(false);
-      };
-    } else {
-      setError("Speech recognition is not supported in your browser.");
-    }
-
-    return () => {
-      if (recognition.current) {
-        recognition.current.stop();
-      }
-    };
-  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -130,17 +92,6 @@ const VoiceChat2 = () => {
       antdMessage.error("Unable to load conversation");
     } finally {
       setSessionLoading(false);
-    }
-  };
-
-  const toggleListening = () => {
-    if (!recognition.current) return;
-    if (isListening) {
-      recognition.current.stop();
-      setIsListening(false);
-    } else {
-      recognition.current.start();
-      setIsListening(true);
     }
   };
 
@@ -340,18 +291,6 @@ const VoiceChat2 = () => {
 
               <div className="p-4 border-t border-gray-200 bg-white">
                 <form onSubmit={handleSubmit} className="flex items-center">
-                  <button
-                    type="button"
-                    onClick={toggleListening}
-                    className={`p-3 rounded-full mr-3 flex-shrink-0 transition-all ${
-                      isListening
-                        ? "bg-red-100 text-red-600 animate-pulse"
-                        : "bg-blue-100 text-blue-600 hover:bg-blue-200"
-                    }`}
-                    title={isListening ? "Stop listening" : "Start listening"}
-                  >
-                    {isListening ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
-                  </button>
                   <input
                     type="text"
                     value={input}

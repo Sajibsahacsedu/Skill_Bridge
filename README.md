@@ -2,6 +2,8 @@
 
 > SDG 8: Promote sustained, inclusive and sustainable economic growth, full and productive employment and decent work for all.
 
+> **▶ Run it:** `./start.sh`, then open http://localhost:5173. Setup, logins and demo plan: **[SETUP.md](SETUP.md)**
+
 Skill Bridge is a full-stack web platform that helps students, fresh graduates, and job seekers:
 - Understand their skills and background  
 - Discover suitable job opportunities  
@@ -182,7 +184,7 @@ The project implements the **Part 1 (Pre-Hack)** and **Part 2 (Onsite)** require
   - Assessment and AI endpoints (career roadmap, mentor chat, CV helper)  
 - PostgreSQL as the primary database  
 - Alembic for migrations and seed data  
-- Docker Compose for local database and supporting services  
+- Supabase (hosted PostgreSQL)  
 - Integration with external LLM API for AI features  
 
 ---
@@ -203,11 +205,10 @@ The project implements the **Part 1 (Pre-Hack)** and **Part 2 (Onsite)** require
 - SQLAlchemy
 - Alembic
 - PostgreSQL
-- Docker & Docker Compose
 
 **AI / NLP**
 
-- External Large Language Model API (e.g., OpenAI) used for:
+- Google Gemini API (`BE/llm.py`) used for:
   - Skill extraction  
   - Job matching explanations  
   - Career roadmap generation  
@@ -274,7 +275,6 @@ The project implements the **Part 1 (Pre-Hack)** and **Part 2 (Onsite)** require
 │  ├─ config.py            # Configuration & environment loading
 │  ├─ migration/           # Alembic migrations
 │  ├─ cv_history_store/    # Stored CV history (JSON)
-│  ├─ docker-compose.yml   # Local DB and services
 │  └─ requirements.txt
 │
 ├─ FE/                     # React + Vite frontend

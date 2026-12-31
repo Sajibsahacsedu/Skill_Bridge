@@ -12,7 +12,6 @@ from fastapi.responses import JSONResponse
 from datetime import datetime
 from uuid import uuid4
 from typing import List, Dict, Any, Optional
-from middleware import permission_required
 from cv_processor import CVProcessor
 from openai_utils import SkillAssessment, CVGenerator, JobRecommender, CareerRoadmapGenerator
 from collections import Counter
@@ -169,12 +168,15 @@ def _normalize_user_roadmaps(user: User, db: Session) -> List[Dict[str, Any]]:
 
 
 @router.get("/matchJob/{user_id}", response_model=JobMatchPayload)
-async def match_job(
+def match_job(
     user_id: int,
     db: Session = Depends(get_db),
-    user: User = Depends(permission_required("MATCH_JOB")),
-):  
+    user: User = Depends(get_user_from_session),
+):
     """Match jobs with user's skills extracted from their CV"""
+    if user["id"] != user_id and user["role"]["name"] != "ADMIN":
+        raise HTTPException(status_code=403, detail="You can only match jobs for your own account")
+
     # Get the current user from the database
     user = db.query(User).filter(User.id ==     user_id).first()
         
@@ -333,7 +335,7 @@ async def match_job(
 
 
 @router.get("/jobs", response_model=List[Dict[str, Any]])
-async def get_all_jobs(db: Session = Depends(get_db)):
+def get_all_jobs(db: Session = Depends(get_db)):
     """Get all available jobs"""
     jobs = db.query(Job).all()
     
@@ -357,7 +359,7 @@ class JobId(BaseModel):
     job_id: int
     
 @router.post("/jobs", response_model=Dict[str, Any])
-async def get_job(job_id: JobId, db: Session = Depends(get_db)):
+def get_job(job_id: JobId, db: Session = Depends(get_db)):
     """Get a specific job by ID"""
     job = db.query(Job).filter(Job.id == job_id.job_id).first()
     
@@ -399,7 +401,7 @@ class ReactExamSubmission(BaseModel):
 
 
 @router.get("/generate-assessment")
-async def generate_assessment(
+def generate_assessment(
     skills: Optional[List[str]] = Query(
         None,
         description="Repeat the query param for each skill, e.g. ?skills=python&skills=aws",
@@ -439,6 +441,7 @@ async def generate_assessment(
             normalized.extend([skill.strip() for skill in entry.split(",") if skill.strip()])
         skills_to_assess = normalized
     else:
+        user = db.query(User).filter(User.id == user["id"]).first()
         if not user or not user.cv:
             raise HTTPException(
                 status_code=400,
@@ -453,6 +456,8 @@ async def generate_assessment(
 
         key_info = processor.extract_key_info(cv_text)
         user_skills = key_info.get("skills", []) or []
+        if isinstance(user_skills, dict):  # grouped by category -> plain list
+            user_skills = [s for group in user_skills.values() for s in (group or [])]
 
         if not user_skills:
             common_tech_skills = [
@@ -499,8 +504,9 @@ class AnswerSubmission(BaseModel):
 
 
 @router.post("/evaluate-answer")
-async def evaluate_answer(
+def evaluate_answer(
     submission: AnswerSubmission,
+    current_user: User = Depends(get_user_from_session),
     db: Session = Depends(get_db)
 ):
     """Evaluate a user's answer to an assessment question"""
@@ -536,7 +542,7 @@ async def evaluate_answer(
 
 
 @router.post("/generate-cv")
-async def generate_cv(
+def generate_cv(
     request: CVGenerateRequest,
     user: User = Depends(get_user_from_session),
 ):
@@ -548,7 +554,7 @@ async def generate_cv(
 
 
 @router.post("/correct-text")
-async def correct_text(
+def correct_text(
     request: TextCorrectionRequest,
     user: User = Depends(get_user_from_session),
 ):
@@ -560,19 +566,19 @@ async def correct_text(
 
 
 @router.get("/roadmap", response_model=List[RoadmapResponse])
-async def get_career_roadmap(
+def get_career_roadmap(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_user_from_session),
 ):
     user_id = current_user["id"] if isinstance(current_user, dict) else current_user.id
     user = db.query(User).filter(User.id == user_id).first()
     if not user or not user.career_roadmap:
-        raise HTTPException(status_code=404, detail="No saved roadmap yet")
+        return []
     return _normalize_user_roadmaps(user, db)
 
 
 @router.post("/roadmap", response_model=RoadmapResponse)
-async def generate_career_roadmap(
+def generate_career_roadmap(
     request: RoadmapRequest,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_user_from_session),
@@ -789,7 +795,7 @@ def _evaluate_react_code(code: str, requirements: Optional[List[str]] = None) ->
     }
 
 @router.post("/react-ui-task")
-async def get_react_ui_task(
+def get_react_ui_task(
     request: ReactUIRequest,
     db: Session = Depends(get_db)
 ):
@@ -819,7 +825,7 @@ async def get_react_ui_task(
 
 
 @router.post("/evaluate-react-exam")
-async def evaluate_react_exam(
+def evaluate_react_exam(
     submission: ReactExamSubmission,
     current_user: User = Depends(get_user_from_session),
     db: Session = Depends(get_db)
@@ -890,8 +896,9 @@ async def evaluate_react_exam(
 
 
 @router.post("/evaluate-assessment")
-async def evaluate_assessment(
+def evaluate_assessment(
     submission: BatchAnswerSubmission,
+    current_user: User = Depends(get_user_from_session),
     db: Session = Depends(get_db)
 ):
     """Evaluate all answers in a skill assessment"""

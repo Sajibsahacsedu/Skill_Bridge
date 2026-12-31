@@ -171,7 +171,7 @@ def _collect_profile_payload(user: User) -> Dict[str, any]:
 
 
 @router.post("/auto-generate", response_model=AutoCVResponse)
-async def auto_generate_cv(
+def auto_generate_cv(
     request: AutoCVRequest,
     user_data: Dict[str, any] = Depends(get_user_from_session),
     db: Session = Depends(get_db),
@@ -239,7 +239,7 @@ async def auto_generate_cv(
 
 
 @router.post("/custom-generate", response_model=AutoCVResponse)
-async def custom_generate_cv(request: CustomCVRequest):
+def custom_generate_cv(request: CustomCVRequest):
     sections = {
         "full_name": request.full_name,
         "job_title": request.job_title,
@@ -325,7 +325,7 @@ async def custom_generate_cv(request: CustomCVRequest):
 
 
 @router.post("/correct-text")
-async def correct_cv_text(request: CorrectionRequest):
+def correct_cv_text(request: CorrectionRequest):
     corrected = CVGenerator.correct_text(request.field_name, request.text)
     if corrected is None:
         raise HTTPException(status_code=500, detail="Failed to correct text. Please try again.")
@@ -516,7 +516,7 @@ def _render_basic_html(sections: Dict[str, Any]) -> str:
 
 
 @router.get("/history", response_model=List[CVHistorySummary])
-async def list_cv_history(
+def list_cv_history(
     user_data: Dict[str, any] = Depends(get_user_from_session),
 ):
     user_id = user_data["id"] if isinstance(user_data, dict) else user_data.id
@@ -524,7 +524,7 @@ async def list_cv_history(
 
 
 @router.get("/history/{entry_id}", response_model=CVHistoryEntry)
-async def get_cv_history_entry(
+def get_cv_history_entry(
     entry_id: str,
     user_data: Dict[str, any] = Depends(get_user_from_session),
 ):
@@ -540,7 +540,7 @@ async def get_cv_history_entry(
 
 
 @router.post("/auto-suggest")
-async def auto_suggest_sections(request: SuggestionRequest):
+def auto_suggest_sections(request: SuggestionRequest):
     payload = {
         "name": request.full_name,
         "job_title": request.job_title,

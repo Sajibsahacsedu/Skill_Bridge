@@ -74,15 +74,6 @@ class User(Base):
 
 
 
-class ForgotPassword(Base):
-    __tablename__ = "forgot_password"
-
-    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    user_id = Column(Integer, ForeignKey("users.id"))
-    token = Column(String, nullable=False)
-    expires = Column(Float, nullable=False)
-
-
 class Job(Base):
     __tablename__ = "jobs"
 

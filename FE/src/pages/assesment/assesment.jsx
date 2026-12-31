@@ -14,7 +14,6 @@ const API_BASE = import.meta.env.VITE_APP_API
 // Add evaluateAnswer function
 const evaluateAnswer = async (question, answer) => {
   try {
-    console.log('Evaluating answer:', { question, answer }); // Debug log
     
     const response = await fetch(`${API_BASE}/api/jobseeker/evaluate-answer`, {
       method: 'POST',
@@ -41,8 +40,7 @@ const evaluateAnswer = async (question, answer) => {
     }
     
     const data = await response.json();
-    console.log('Evaluation response:', data); // Debug log
-    return data;
+    return data.evaluation;
   } catch (error) {
     console.error('Error evaluating answer:', error);
     throw error;
@@ -203,7 +201,7 @@ function ResultsPage({ examData, userAnswers, evaluationResults }) {
   const shortAnswerCount = shortAnswerQuestions.length
 
   // Calculate overall completion
-  const answeredQuestions = Object.keys(userAnswers).length
+  const answeredQuestions = examData.questions.filter((q) => userAnswers[q.id]).length
   const completionPercentage = Math.round((answeredQuestions / examData.questions.length) * 100)
 
   return (
@@ -304,6 +302,7 @@ function ResultsPage({ examData, userAnswers, evaluationResults }) {
                     {evaluationResults && evaluationResults[question.id] && (
                       <div className="mt-2 p-3 bg-blue-50 text-blue-800 text-sm rounded-md">
                         <span className="font-medium">Evaluation: </span>
+                        {evaluationResults[question.id].score !== undefined && `Score ${evaluationResults[question.id].score}. `}
                         {evaluationResults[question.id].feedback}
                       </div>
                     )}
@@ -331,7 +330,8 @@ function ResultsPage({ examData, userAnswers, evaluationResults }) {
         ))}
       </div>
 
-      <div className="flex justify-center">
+      <div className="flex justify-center gap-3">
+        <AssessmentButton variant="outline" onClick={() => window.location.href = '/'}>Back to Home</AssessmentButton>
         <AssessmentButton onClick={() => window.location.href = '/exam2'}>Second Exam</AssessmentButton>
       </div>
     </div>
@@ -376,14 +376,12 @@ function ExamContainer({ examData }) {
       setSubmitError(null);
       const results = {};
       
-      console.log('Starting submission with answers:', answers);
       
       const shortAnswerQuestions = examData.questions.filter(q => q.type === 'short_answer');
       
       for (const question of shortAnswerQuestions) {
         if (answers[question.id]) {
           try {
-            console.log(`Evaluating question ${question.id}:`, { question, answer: answers[question.id] });
             const evaluation = await evaluateAnswer(question, answers[question.id]);
             results[question.id] = evaluation;
           } catch (error) {
@@ -396,22 +394,9 @@ function ExamContainer({ examData }) {
         }
       }
       
-      console.log('Evaluation results:', results);
-      
-      try {
-        localStorage.setItem('assessment_answers', JSON.stringify(answers));
-        localStorage.setItem('assessment_evaluation', JSON.stringify(results));
-      } catch (error) {
-        console.error('Error saving answers to localStorage:', error);
-      }
       
       setEvaluationResults(results);
       setExamSubmitted(true);
-
-      // Add a delay before redirecting to show results briefly
-      setTimeout(() => {
-        window.location.href = '/';
-      }, 3000); // 3 seconds delay
 
     } catch (error) {
       console.error('Error submitting exam:', error);
@@ -428,33 +413,10 @@ function ExamContainer({ examData }) {
   // Fix: Check if all questions have been answered
   const allQuestionsAnswered = examData.questions.every((q) => answers[q.id] !== undefined && answers[q.id] !== "");
 
-  // Load saved answers on component mount
-  useEffect(() => {
-    try {
-      const savedAnswers = localStorage.getItem('assessment_answers');
-      const savedEvaluation = localStorage.getItem('assessment_evaluation');
-      
-      if (savedAnswers) {
-        const parsedAnswers = JSON.parse(savedAnswers);
-        setAnswers(parsedAnswers);
-      }
-      
-      if (savedEvaluation) {
-        const parsedEvaluation = JSON.parse(savedEvaluation);
-        setEvaluationResults(parsedEvaluation);
-      }
-    } catch (error) {
-      console.error('Error loading saved answers:', error);
-    }
-  }, []);
-
   if (examSubmitted) {
     return (
       <div className="p-6">
         <ResultsPage examData={examData} userAnswers={answers} evaluationResults={evaluationResults} />
-        <div className="text-center mt-4 text-sm text-gray-600">
-          Redirecting to home page in 3 seconds...
-        </div>
       </div>
     );
   }
@@ -500,7 +462,7 @@ function ExamContainer({ examData }) {
         {isLastQuestion ? (
           <AssessmentButton 
             onClick={handleSubmit} 
-            disabled={isSubmitting}
+            disabled={isSubmitting || !allQuestionsAnswered}
             className="min-w-[120px]"
           >
             {isSubmitting ? 'Submitting...' : 'Submit Exam'}

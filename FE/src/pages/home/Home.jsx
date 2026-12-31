@@ -172,12 +172,11 @@ function Home() {
                   className="text-3xl font-extrabold tracking-tighter sm:text-5xl xl:text-6xl/none animate-fadeIn text-slate-900"
                   style={{ transition: "text-shadow 0.3s ease" }}
                 >
-                  The Platform for Job Seekers & Interviewers
+                  The Career Platform for Job Seekers
                 </h1>
                 <p className="max-w-[600px] text-slate-600 md:text-xl animate-slideUp font-medium">
-                  Apply for jobs, take interviews, and get evaluated. Manage
-                  your career or hiring process with smart tools for candidates,
-                  interviewers, and admins.
+                  Match your CV with jobs, test your skills, and plan your career
+                  with an AI mentor, roadmaps, and a CV builder.
                 </p>
               </div>
             </div>
@@ -213,7 +212,7 @@ function Home() {
         </div>
 
         {/* CSS for animations */}
-        <style jsx global>{`
+        <style>{`
           @keyframes fadeIn {
             from {
               opacity: 0;

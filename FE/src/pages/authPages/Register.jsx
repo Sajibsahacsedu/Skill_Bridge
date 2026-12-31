@@ -4,11 +4,6 @@ import { message } from "antd";
 import { Loader, Mail, Lock, User, Phone, Briefcase, FileText, MessageSquare, Shield } from "lucide-react";
 import { KeyRound } from "lucide-react";
 
-const roleOptions = [
-  { label: "Job Seeker", value: "2" },
-  { label: "Interviewer", value: "1" },
-];
-
 const initialState = {
   name: "",
   email: "",
@@ -18,7 +13,6 @@ const initialState = {
   company_name: "",
   job_title: "",
   message: "",
-  role_id: roleOptions[0].value,
 };
 
 const Register = () => {
@@ -87,13 +81,13 @@ const Register = () => {
               </div>
               <h2 className="text-3xl font-bold">Create your Skill Bridge account</h2>
               <p className="mt-3 text-white/80">
-                Choose your role, upload your resume, and unlock personalized hiring features powered by AI.
+                Upload your resume and unlock personalized career features powered by AI.
               </p>
             </div>
             <div className="mt-auto space-y-4 text-sm text-white/80">
               <div>
-                <p className="font-semibold text-white">Admin curated roles</p>
-                <p>Choose between interviewer or job seeker, tailored to your journey.</p>
+                <p className="font-semibold text-white">Real job matching</p>
+                <p>See how your skills compare with each job posted by the admin.</p>
               </div>
               <div>
                 <p className="font-semibold text-white">Attach your CV (optional)</p>
@@ -184,7 +178,7 @@ const Register = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div>
                 <label className="text-sm font-medium text-gray-700">Contact Number</label>
                 <div className="relative mt-1">
@@ -198,21 +192,6 @@ const Register = () => {
                     placeholder="(+880)"
                   />
                 </div>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-700">Preferred Role</label>
-                <select
-                  name="role_id"
-                  value={formState.role_id}
-                  onChange={handleChange}
-                  className="mt-1 w-full p-3 border rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                >
-                  {roleOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
               </div>
             </div>
 

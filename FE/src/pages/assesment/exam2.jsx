@@ -165,6 +165,10 @@ render(<StringComponent />);`);
   };
 
   const handleCloseFeedback = () => setShowFeedback(false);
+  const handleKeepEditing = () => {
+    setShowFeedback(false);
+    setIsSubmitted(false);
+  };
   const handleFinish = () => navigate('/');
 
   const summary = evaluation?.summary;
@@ -284,6 +288,7 @@ render(<StringComponent />);`);
         <FeedbackOverlay 
           evaluation={evaluation} 
           onClose={handleCloseFeedback} 
+          onKeepEditing={handleKeepEditing} 
           onFinish={handleFinish} 
         />
       )}
@@ -291,7 +296,7 @@ render(<StringComponent />);`);
   );
 }
 
-function FeedbackOverlay({ evaluation, onClose, onFinish }) {
+function FeedbackOverlay({ evaluation, onClose, onKeepEditing, onFinish }) {
   if (!evaluation) return null;
 
   const summary = evaluation.summary || {};
@@ -428,7 +433,7 @@ function FeedbackOverlay({ evaluation, onClose, onFinish }) {
 
         <div className="p-6 border-t flex flex-col sm:flex-row gap-3 justify-end">
           <button
-            onClick={onClose}
+            onClick={onKeepEditing}
             className="w-full sm:w-auto border border-gray-300 px-5 py-2 rounded-lg text-gray-700 hover:bg-gray-50"
           >
             Keep Editing
