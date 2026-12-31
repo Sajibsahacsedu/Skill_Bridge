@@ -230,6 +230,7 @@ const AdminDashboard = () => {
       message.success("Role deleted");
       if (selectedRoleId === roleId) {
         setSelectedRoleId(null);
+        setSelectedPermissionIds([]);
       }
       fetchRoles();
     } catch (error) {
@@ -389,6 +390,7 @@ const AdminDashboard = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <input
                     type="number"
+                    min="0"
                     name="salary"
                     placeholder="Salary"
                     value={jobForm.salary}
@@ -397,6 +399,7 @@ const AdminDashboard = () => {
                   />
                   <input
                     type="number"
+                    min="0"
                     name="experience"
                     placeholder="Experience (years)"
                     value={jobForm.experience}

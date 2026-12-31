@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Layout from "../../components/layout/Layout";
 import { useAuth } from "../../context/Auth";
+import { parseUtcDate } from "../../lib/utils";
 import { message } from "antd";
 import {
   Loader2,
@@ -263,7 +264,10 @@ const CVgenerate = () => {
         throw lastError || new Error("Correction failed");
       }
 
-      setCustomForm((prev) => ({ ...prev, [fieldName]: correctedText }));
+      // Keep the user's text if they edited the field while the correction was loading.
+      setCustomForm((prev) =>
+        prev[fieldName] === value ? { ...prev, [fieldName]: correctedText } : prev
+      );
     } catch (err) {
       console.error(err);
       message.error("Correction failed");
@@ -698,7 +702,7 @@ const CVgenerate = () => {
                   >
                     <p className="text-sm font-semibold text-gray-900 line-clamp-1">{entry.title || "Saved CV"}</p>
                     <p className="text-xs text-gray-500 mt-1">
-                      {entry.saved_at ? new Date(entry.saved_at).toLocaleString() : "Recently saved"}
+                      {entry.saved_at ? parseUtcDate(entry.saved_at).toLocaleString() : "Recently saved"}
                     </p>
                     <p className="text-xs text-blue-600 mt-2">View & download</p>
                   </button>

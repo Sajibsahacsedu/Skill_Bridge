@@ -211,13 +211,20 @@ def match_job(
             flattened.append(skills_payload)
         return flattened
 
+    display_names: Dict[str, str] = {}  # "node.js" -> "Node.js", so names keep their real spelling
+
+    def _remember_names(skills_list):
+        for skill in skills_list:
+            if isinstance(skill, str) and skill.strip() != skill.strip().lower():
+                display_names.setdefault(skill.strip().lower(), skill.strip())
+
     def _prettify_skills(skills_list):
         pretty = []
         for skill in skills_list:
             skill = (skill or "").strip()
             if not skill:
                 continue
-            pretty.append(skill.replace("_", " ").title())
+            pretty.append(display_names.get(skill.lower()) or skill.replace("_", " ").title())
         return pretty
 
     user_skills = _flatten_skills(key_info.get('skills'))
@@ -245,12 +252,15 @@ def match_job(
             if re.search(pattern, cv_text.lower()):
                 user_skills.append(skill)
     
+    # Get all jobs
+    jobs = db.query(Job).all()
+    for job in jobs:
+        _remember_names(job.skills or [])
+    _remember_names(user_skills)
+
     # Normalize user skills (lowercase)
     user_skills = [skill.lower().strip() for skill in user_skills if isinstance(skill, str)]
     user_skills = list(dict.fromkeys(user_skills))  # Preserve order, remove duplicates
-    
-    # Get all jobs
-    jobs = db.query(Job).all()
     
     # Calculate match scores
     job_matches = []
@@ -838,7 +848,7 @@ def evaluate_react_exam(
         raise HTTPException(status_code=404, detail="User not found")
     
     # If raw code is provided, run the lightweight reviewer
-    if submission.code:
+    if submission.code is not None:
         evaluation = _evaluate_react_code(submission.code, submission.requirements)
         evaluation["exam_id"] = submission.exam_id
         return evaluation

@@ -66,11 +66,7 @@ render(<StringComponent />);`);
       const fullCode = `
         const {useState, useEffect, useRef} = React;
         const render = (component) => {
-          try {
-            ReactDOM.render(component, document.getElementById('preview'));
-          } catch (err) {
-            console.error('Render error:', err);
-          }
+          ReactDOM.render(component, document.getElementById('preview'));
         };
         ${code}
       `;
@@ -196,7 +192,7 @@ render(<StringComponent />);`);
       </div>
 
       {/* Main Content */}
-      <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
+      <div className="flex flex-col md:flex-row flex-1 overflow-y-auto">
         {/* Question Panel */}
         <div className="w-full md:w-1/4 p-4 bg-white border-r">
           <h2 className="text-xl font-bold mb-4">Task Description</h2>

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { message } from "antd";
 import Layout from "../../components/layout/Layout";
 import { useAuth } from "../../context/Auth";
+import { parseUtcDate } from "../../lib/utils";
 import {
   Target,
   Sparkles,
@@ -166,8 +167,9 @@ function CareerRoadmap() {
   };
 
   const handleGenerate = async () => {
-    if (!targetRole) {
-      message.error("Please specify a target role");
+    const role = targetRole.trim();
+    if (role.length < 2) {
+      message.error("Please specify a target role (at least 2 characters)");
       return;
     }
 
@@ -178,7 +180,7 @@ function CareerRoadmap() {
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          target_role: targetRole,
+          target_role: role,
           timeframe_months: timeframe,
           available_hours_per_week: hours,
           skills: selectedSkills,
@@ -327,6 +329,7 @@ function CareerRoadmap() {
                     type="text"
                     value={targetRole}
                     onChange={(e) => setTargetRole(e.target.value)}
+                    maxLength={80}
                     placeholder="e.g., Frontend Developer, Data Analyst"
                     className="mt-2 w-full border border-slate-200 rounded-2xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm placeholder:text-slate-400"
                   />
@@ -537,7 +540,7 @@ function CareerRoadmap() {
                               </p>
                             </div>
                             <div className="text-xs text-gray-400 flex items-center gap-2">
-                              {plan.saved_at ? new Date(plan.saved_at).toLocaleDateString() : "New"}
+                              {plan.saved_at ? parseUtcDate(plan.saved_at).toLocaleDateString() : "New"}
                               <ChevronDown className={`h-4 w-4 transition ${isExpanded ? "rotate-180" : ""}`} />
                             </div>
                           </button>

@@ -24,7 +24,7 @@ function Layout({ children, description, title, keywords, author }) {
       <div className="flex flex-1">
         <SideBar open={sidebarOpen} />
 
-        <main className="flex-1  ml-0 lg:ml-64 transition-all duration-300">
+        <main className="flex-1 min-w-0 ml-0 lg:ml-64 transition-all duration-300">
           {children}
         </main>
       </div>

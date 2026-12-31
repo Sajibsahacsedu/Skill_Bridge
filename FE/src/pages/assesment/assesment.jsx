@@ -133,7 +133,7 @@ function McqQuestion({ question, selectedAnswer, onAnswerChange }) {
       <h3 className="text-xl font-semibold text-gray-900 mb-6 whitespace-pre-line">{question.question}</h3>
 
       <RadioGroup 
-        value={selectedAnswer} 
+        value={selectedAnswer ?? ""} 
         onValueChange={onAnswerChange} 
         className="space-y-4"
       >

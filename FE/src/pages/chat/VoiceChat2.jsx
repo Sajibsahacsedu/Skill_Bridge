@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Layout from "../../components/layout/Layout";
 import { useAuth } from "../../context/Auth";
+import { parseUtcDate } from "../../lib/utils";
 
 const API_BASE = import.meta.env.VITE_APP_API;
 
@@ -24,8 +25,6 @@ const interviewTypes = [
   { id: "behavioral", name: "Behavioral Interview", description: "Soft skills & past experience" },
   { id: "leadership", name: "Leadership Interview", description: "Strategy & team management" },
 ];
-
-const HISTORY_LIMIT = 5;
 
 const VoiceChat2 = () => {
   const { auth } = useAuth();
@@ -72,6 +71,8 @@ const VoiceChat2 = () => {
 
   useEffect(() => {
     fetchSessions(true);
+    // Stop reading aloud when the user leaves the page.
+    return () => window.speechSynthesis?.cancel();
   }, []);
 
   const handleSelectSession = async (sessionId) => {
@@ -144,7 +145,7 @@ const VoiceChat2 = () => {
         updated_at: session.updated_at,
       };
       const filtered = prev.filter((item) => item.id !== session.id);
-      return [summary, ...filtered].slice(0, HISTORY_LIMIT);
+      return [summary, ...filtered];
     });
   };
 
@@ -227,7 +228,7 @@ const VoiceChat2 = () => {
             </div>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[2fr,1fr]">
+          <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
             <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
               <div className="h-[520px] overflow-y-auto p-6 bg-slate-100 relative">
                 {sessionLoading && (
@@ -295,7 +296,7 @@ const VoiceChat2 = () => {
                     type="text"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    className="flex-1 p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="flex-1 min-w-0 p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Ask a question or describe a scenario..."
                   />
                   <div className="flex ml-3">
@@ -376,7 +377,7 @@ const VoiceChat2 = () => {
                               {session.interview_type || "general"} •
                               {" "}
                               {session.updated_at
-                                ? new Date(session.updated_at).toLocaleDateString()
+                                ? parseUtcDate(session.updated_at).toLocaleDateString()
                                 : "recent"}
                             </p>
                           </div>

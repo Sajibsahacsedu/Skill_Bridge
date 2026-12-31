@@ -103,7 +103,7 @@ const Register = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl shadow-xl p-8">
+        <div className="min-w-0 bg-white rounded-3xl shadow-xl p-8">
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-purple-100 mb-4">
               <KeyRound className="h-8 w-8 text-purple-600" />
@@ -248,7 +248,7 @@ const Register = () => {
                   type="file"
                   accept="application/pdf"
                   onChange={handleFileChange}
-                  className="flex-1 text-sm text-gray-600"
+                  className="flex-1 min-w-0 text-sm text-gray-600"
                 />
                 {cvFile && (
                   <span className="text-xs text-gray-500">{cvFile.name}</span>

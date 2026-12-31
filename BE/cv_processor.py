@@ -421,9 +421,11 @@ Only return strict JSON. Do not wrap the response in code fences. Resume text:
                         break
 
             if any(c.isdigit() for c in line) and not info["phone"]:
-                digits = "".join(c for c in line if c.isdigit())
-                if len(digits) >= 10:
-                    info["phone"] = line
+                # Only the number itself: many CVs put email, phone and city on one line.
+                for match in re.finditer(r"\+?\(?\d[\d \t().-]{7,}\d", line):
+                    if 10 <= len(re.sub(r"\D", "", match.group())) <= 15:
+                        info["phone"] = match.group()
+                        break
 
             if "SKILLS" in line.upper() or "TECHNICAL SKILLS" in line.upper():
                 j = i + 1
@@ -473,7 +475,8 @@ Only return strict JSON. Do not wrap the response in code fences. Resume text:
                 if current_exp:
                     info["experience"].append(current_exp.strip())
 
-        if lines and lines[0].strip():
+        # Some PDFs come out as one long line; that is not a name.
+        if lines and 0 < len(lines[0].strip()) <= 60:
             info["name"] = lines[0].strip()
 
         return info

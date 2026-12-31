@@ -58,7 +58,13 @@ function Postjob() {
   // Submit form
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isLoading) return;
+    if (!formData.skills.length) {
+      message.warning("Please select at least one skill");
+      return;
+    }
 
+    setIsLoading(true);
     try {
       const response = await fetch(
         `${import.meta.env.VITE_APP_API}/api/admin/postJob`,
@@ -94,6 +100,8 @@ function Postjob() {
     } catch (error) {
       console.error("Error:", error);
       message.error("Error creating job");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -189,6 +197,7 @@ function Postjob() {
                 </label>
                 <input
                   type="number"
+                  min="0"
                   name="salary"
                   id="salary"
                   value={formData.salary}
@@ -207,6 +216,7 @@ function Postjob() {
                 </label>
                 <input
                   type="number"
+                  min="0"
                   name="experience"
                   id="experience"
                   value={formData.experience}

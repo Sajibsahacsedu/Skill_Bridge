@@ -25,6 +25,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { useAuth } from "../../context/Auth";
+import { parseUtcDate } from "../../lib/utils";
 
 const EmptyState = ({ text }) => (
   <p className="text-sm text-gray-500 bg-gray-50 rounded-lg p-4 border border-dashed border-gray-200">
@@ -45,7 +46,7 @@ function AdminProfile() {
   // Format date to a more readable format
   const formatDate = (dateString) => {
     if (!dateString) return "N/A";
-    const date = new Date(dateString);
+    const date = parseUtcDate(dateString);
     return date.toLocaleDateString("en-US", {
       year: "numeric",
       month: "long",
@@ -388,8 +389,8 @@ function AdminProfile() {
                         key={label}
                         className="flex items-center bg-gray-50 rounded-xl p-4 border border-gray-200"
                       >
-                        <Icon className="h-5 w-5 text-gray-400 mr-3" />
-                        <div>
+                        <Icon className="h-5 w-5 shrink-0 text-gray-400 mr-3" />
+                        <div className="min-w-0 break-words">
                           <p className="text-xs text-gray-400 uppercase tracking-wider">
                             {label}
                           </p>
